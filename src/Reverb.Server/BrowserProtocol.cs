@@ -168,6 +168,9 @@ public sealed class CellAttrs
 
     /// <summary>Empty string removes the name.</summary>
     public string? Name { get; set; }
+
+    /// <summary>The tab the cell starts. Empty string removes it.</summary>
+    public string? Tab { get; set; }
 }
 
 public sealed class CellView

@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { CellView, type Dependencies } from "./Cell";
 import type { EditorKeys } from "./CodeEditor";
 import { PackagesPanel } from "./Packages";
 import { ThemeButton } from "./ThemeButton";
 import type { NotebookStore } from "./store";
+import { TabBar, useTabbedLayout, type TabMarker } from "./Tabs";
 
 const isMac = navigator.platform.toUpperCase().includes("MAC");
 const mod = (e: KeyboardEvent) => (isMac ? e.metaKey : e.ctrlKey);
+const tabOfCell = (cell: { attrs: { tab?: string | null } }) => cell.attrs.tab;
 
 export function App({ store }: { store: NotebookStore }) {
   const state = useSyncExternalStore(store.subscribe, store.getState);
@@ -17,6 +19,7 @@ export function App({ store }: { store: NotebookStore }) {
   const lastD = useRef(0);
 
   const cells = state.cells;
+  const { tabs, active: activeTab, open: openTab, visible, barBefore } = useTabbedLayout(cells, tabOfCell);
   const label = useCallback((id: string) => cells.find((c) => c.id === id)?.attrs.name || id, [cells]);
 
   const deps = useMemo(() => {
@@ -48,13 +51,15 @@ export function App({ store }: { store: NotebookStore }) {
   };
 
   const jump = (id: string) => {
+    const tab = tabs.tabOf(id);
+    if (tab !== null && tab !== activeTab) flushSync(() => openTab(tab));
     select(id, "command");
     focusCellElement(id);
   };
 
   const neighbour = (id: string, step: 1 | -1) => {
-    const i = cells.findIndex((c) => c.id === id);
-    return cells[i + step]?.id ?? null;
+    const i = visible.findIndex((c) => c.id === id);
+    return visible[i + step]?.id ?? null;
   };
 
   const runAndNext = (id: string) => {
@@ -128,7 +133,12 @@ export function App({ store }: { store: NotebookStore }) {
           e.preventDefault();
           const i = cells.findIndex((c) => c.id === selected);
           const before = i > 0 ? cells[i - 1] : null;
-          flushSync(() => store.createCell(before && before.kind !== "setup" ? before.id : null));
+          // Above the cell that starts a tab, the new cell starts that tab too, or it would land in the tab before.
+          const startsTab = cells[i]?.attrs.tab;
+          flushSync(() => {
+            const id = store.createCell(before && before.kind !== "setup" ? before.id : null);
+            if (startsTab) store.setAttrs(id, { tab: startsTab });
+          });
           break;
         }
         case "b":
@@ -181,7 +191,17 @@ export function App({ store }: { store: NotebookStore }) {
   }, [state.saved, state.connection, store]);
 
   const kernel = state.kernel;
-  const lastCodeCell = [...cells].reverse().find((c) => c.kind !== "types");
+  const lastCodeCell = [...visible].reverse().find((c) => c.kind !== "types");
+  const markers = useMemo(() => {
+    const map = new Map<string, TabMarker>();
+    for (const cell of cells) {
+      const tab = tabs.tabOf(cell.id);
+      if (tab === null) continue;
+      if (cell.status === "error" || cell.status === "upstream-error") map.set(tab, "error");
+      else if ((cell.status === "running" || cell.status === "queued") && map.get(tab) !== "error") map.set(tab, "busy");
+    }
+    return map;
+  }, [cells, tabs]);
 
   return (
     <div className="app">
@@ -245,34 +265,37 @@ export function App({ store }: { store: NotebookStore }) {
 
       <main className="cells">
         {!state.loaded && <div className="loading">Connecting…</div>}
-        {cells.map((cell) => {
+        {visible.map((cell) => {
           const m = movable.findIndex((c) => c.id === cell.id);
           return (
-            <div key={cell.id} className="cell-slot">
-              <CellView
-                cell={cell}
-                label={label}
-                deps={deps.get(cell.id) ?? { uses: [], usedBy: [] }}
-                selected={selected === cell.id}
-                focus={store.focus}
-                store={store}
-                canMoveUp={m > 0}
-                canMoveDown={m >= 0 && m < movable.length - 1}
-                onSelect={select}
-                onJump={jump}
-                keys={keys}
-              />
-              {cell.kind !== "types" && (
-                <div className="add-between">
-                  <button onClick={() => store.createCell(cell.id)} aria-label={`Add code cell after ${label(cell.id)}`}>
-                    + code
-                  </button>
-                  <button onClick={() => store.createCell(cell.id, "markdown")} aria-label={`Add Markdown cell after ${label(cell.id)}`}>
-                    + markdown
-                  </button>
-                </div>
-              )}
-            </div>
+            <Fragment key={cell.id}>
+              {cell.id === barBefore && <TabBar names={tabs.names} active={activeTab} onOpen={openTab} markers={markers} />}
+              <div className="cell-slot">
+                <CellView
+                  cell={cell}
+                  label={label}
+                  deps={deps.get(cell.id) ?? { uses: [], usedBy: [] }}
+                  selected={selected === cell.id}
+                  focus={store.focus}
+                  store={store}
+                  canMoveUp={m > 0}
+                  canMoveDown={m >= 0 && m < movable.length - 1}
+                  onSelect={select}
+                  onJump={jump}
+                  keys={keys}
+                />
+                {cell.kind !== "types" && (
+                  <div className="add-between">
+                    <button onClick={() => store.createCell(cell.id)} aria-label={`Add code cell after ${label(cell.id)}`}>
+                      + code
+                    </button>
+                    <button onClick={() => store.createCell(cell.id, "markdown")} aria-label={`Add Markdown cell after ${label(cell.id)}`}>
+                      + markdown
+                    </button>
+                  </div>
+                )}
+              </div>
+            </Fragment>
           );
         })}
         {state.loaded && (

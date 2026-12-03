@@ -13,3 +13,4 @@
 .tok-type { color: var(--syntax-type); }
 .tok-def { color: var(--syntax-def); }
 .tok-meta { color: var(--syntax-meta); }
+.export .tab-bar { width: calc(100% - 64px); max-width: 928px; margin: 18px auto 12px; }

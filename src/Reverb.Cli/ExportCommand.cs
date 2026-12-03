@@ -156,6 +156,7 @@ static class ExportCommand
                 w.WriteStartObject();
                 w.WriteString("id", key);
                 w.WriteString("kind", cell.Kind.ToString().ToLowerInvariant());
+                if (cell.Tab is { } tab) w.WriteString("tab", tab);
                 if (cell.Kind == CellKind.Markdown || (showCode && !cell.HideCode)) w.WriteString("source", cell.Source);
                 var r = cell.Kind == CellKind.Code ? run[key] : new NotebookRun.CellResult { Status = "idle" };
                 w.WriteString("status", r.Status);
