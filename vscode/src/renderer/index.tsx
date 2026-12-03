@@ -3,7 +3,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ChartView } from "../../../frontend/src/ChartView";
-import { TableView, type TableData } from "../../../frontend/src/Outputs";
+import { TableView, type TableData } from "../../../frontend/src/TableView";
 import { MIME, type WidgetSpec } from "../../../frontend/src/protocol";
 import { WidgetContext, WidgetView, type WidgetSender } from "../../../frontend/src/Widgets";
 import { widgetSender } from "./messages";

@@ -138,6 +138,19 @@ public static class Formatters
         }
         w.WriteEndArray();
         w.WriteNumber("total", table.Total);
+        if (table.SortKeys.Count == 0) return;
+        w.WriteStartArray("keys");
+        foreach (var row in table.SortKeys)
+        {
+            w.WriteStartArray();
+            foreach (var key in row)
+            {
+                if (key is { } number) w.WriteNumberValue(number);
+                else w.WriteNullValue();
+            }
+            w.WriteEndArray();
+        }
+        w.WriteEndArray();
     });
 
     static string WidgetJson(Widget widget) => Json(w =>
