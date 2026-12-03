@@ -3,12 +3,7 @@ import { MIME, type Output, type WidgetSpec } from "./protocol";
 import { ChartView } from "./ChartView";
 import { WidgetView } from "./Widgets";
 import { renderMarkdown } from "./markdown";
-
-export interface TableData {
-  columns: string[];
-  rows: string[][];
-  total: number;
-}
+import { TableView, type TableData } from "./TableView";
 
 interface ErrorData {
   type: string;
@@ -81,36 +76,6 @@ function Rich({ data }: { data: Record<string, string> }) {
 export function MarkdownView({ text }: { text: string }) {
   const html = useMemo(() => renderMarkdown(text), [text]);
   return <div className="markdown" dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
-export function TableView({ table }: { table: TableData }) {
-  return (
-    <div className="table-wrap">
-      <table className="output-table">
-        <thead>
-          <tr>
-            {table.columns.map((c, i) => (
-              <th key={i}>{c}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {table.rows.map((row, r) => (
-            <tr key={r}>
-              {row.map((cell, i) => (
-                <td key={i}>{cell}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="table-note">
-        {table.total > table.rows.length
-          ? `Showing ${table.rows.length.toLocaleString()} of ${table.total.toLocaleString()} rows`
-          : `${table.total.toLocaleString()} ${table.total === 1 ? "row" : "rows"}`}
-      </div>
-    </div>
-  );
 }
 
 function ErrorView({ error }: { error: ErrorData }) {

@@ -154,6 +154,10 @@ Console.WriteLine("plain text");
 
 `Md`, `Html` and `Display` come from `using static Reverb.Notebook;`, which `reverb new` puts in the setup cell.
 
+A table sorts when you click a column header: numbers, dates and durations by value, text in natural order (`Item 2`
+before `Item 10`). Past 25 rows it gets pages and a search box. It holds up to 10,000 rows. A property's
+`[DisplayName("...")]` (from `System.ComponentModel`) is its column header.
+
 Register a formatter to control how your own types display:
 
 ```csharp

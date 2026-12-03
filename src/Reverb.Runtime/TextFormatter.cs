@@ -1,4 +1,5 @@
 using System.Collections;
+using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
@@ -9,6 +10,12 @@ namespace Reverb;
 public sealed record TableData(IReadOnlyList<string> Columns, IReadOnlyList<IReadOnlyList<string>> Rows, int Total)
 {
     public bool Truncated => Rows.Count < Total;
+
+    /// <summary>
+    /// Per row, the number each cell sorts by: set in columns that hold only numbers, dates, times or durations, null
+    /// elsewhere. Empty when no column is numeric.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<double?>> SortKeys { get; init; } = [];
 }
 
 /// <summary>
@@ -17,7 +24,7 @@ public sealed record TableData(IReadOnlyList<string> Columns, IReadOnlyList<IRea
 /// </summary>
 public static class TextFormatter
 {
-    public const int MaxRows = 1000;
+    public const int MaxRows = 10_000;
     public const int MaxTextRows = 100;
     public const int MaxColumnWidth = 40;
     const int MaxDepth = 3;
@@ -70,12 +77,44 @@ public static class TextFormatter
 
         var elementType = kept.FirstOrDefault(r => r is not null)?.GetType();
         var members = elementType is null || IsScalar(elementType) || elementType == typeof(string) ? [] : Members(elementType);
-        var columns = members.Count == 0 ? ["value"] : members.Select(m => m.Name).ToList();
-        var cells = kept.Select(r => (IReadOnlyList<string>)(members.Count == 0
-            ? [Cell(r, depth, seen)]
-            : members.Select(m => Cell(r is null ? null : Read(m, r), depth, seen)).ToList())).ToList();
-        return new TableData(columns, cells, total);
+        var columns = members.Count == 0 ? ["value"] : members.Select(Label).ToList();
+        var values = kept.Select(r => members.Count == 0 ? [r] : members.Select(m => r is null ? null : Read(m, r)).ToArray()).ToList();
+        var cells = values.Select(row => (IReadOnlyList<string>)[.. row.Select(v => Cell(v, depth, seen))]).ToList();
+        return new TableData(columns, cells, total) { SortKeys = SortKeys(values, columns.Count) };
     }
+
+    static List<IReadOnlyList<double?>> SortKeys(List<object?[]> values, int columnCount)
+    {
+        var numeric = Enumerable.Range(0, columnCount)
+            .Select(c => values.Any(row => row[c] is not null) && values.All(row => row[c] is null || IsNumeric(row[c]!.GetType())))
+            .ToArray();
+        if (!numeric.Contains(true)) return [];
+        return [.. values.Select(row => (IReadOnlyList<double?>)[.. row.Select((v, c) => numeric[c] && v is not null ? SortKey(v) : null)])];
+    }
+
+    static bool IsNumeric(Type t) =>
+        (t.IsPrimitive && t != typeof(bool) && t != typeof(char) && t != typeof(IntPtr) && t != typeof(UIntPtr))
+        || t == typeof(decimal) || t == typeof(Half) || t == typeof(System.Numerics.BigInteger)
+        || t == typeof(DateTime) || t == typeof(DateTimeOffset) || t == typeof(DateOnly) || t == typeof(TimeOnly) || t == typeof(TimeSpan);
+
+    static double? SortKey(object value)
+    {
+        var key = value switch
+        {
+            DateTime d => d.Ticks,
+            DateTimeOffset d => d.UtcTicks,
+            DateOnly d => d.DayNumber,
+            TimeOnly t => t.Ticks,
+            TimeSpan t => t.Ticks,
+            Half h => (double)h,
+            System.Numerics.BigInteger b => (double)b,
+            _ => Convert.ToDouble(value, CultureInfo.InvariantCulture),
+        };
+        // JSON has no NaN or infinity.
+        return double.IsNaN(key) ? null : Math.Clamp(key, double.MinValue, double.MaxValue);
+    }
+
+    static string Label(MemberInfo member) => member.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? member.Name;
 
     sealed record KeyValue(object Key, object? Value);
 
@@ -105,12 +144,12 @@ public static class TextFormatter
         if (members.Count == 0) return value.ToString() ?? "";
         if (depth >= MaxDepth) return value.ToString() ?? "";
         var sb = new StringBuilder();
-        var width = members.Max(m => m.Name.Length);
+        var width = members.Max(m => Label(m).Length);
         foreach (var m in members)
         {
             var text = Format(Read(m, value), depth + 1, seen);
             var lines = text.Split('\n');
-            sb.Append(m.Name.PadRight(width)).Append(" : ").Append(lines[0]).Append('\n');
+            sb.Append(Label(m).PadRight(width)).Append(" : ").Append(lines[0]).Append('\n');
             foreach (var line in lines.Skip(1)) sb.Append(' ', width + 3).Append(line).Append('\n');
         }
         return sb.ToString().TrimEnd('\n');

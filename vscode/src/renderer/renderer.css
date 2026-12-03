@@ -61,12 +61,24 @@
 .reverb-output button:focus-visible { outline: 1px solid var(--accent-soft); outline-offset: 2px; }
 
 /* tables */
-.reverb-output .table-wrap { overflow-x: auto; }
+.reverb-output .table-scroll { overflow-x: auto; }
 .reverb-output .output-table { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .reverb-output .output-table th,
 .reverb-output .output-table td { text-align: left; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--border); white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
 .reverb-output .output-table th { font-weight: 600; color: var(--text-muted); }
-.reverb-output .table-note { font-size: 12px; color: var(--text-faint); margin-top: 4px; }
+.reverb-output .output-table .num { text-align: right; }
+.reverb-output .table-sort { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: baseline; }
+.reverb-output .table-sort:hover { color: var(--text); }
+.reverb-output .table-sort:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+.reverb-output .table-sort-arrow { font-size: 9px; min-width: 1ch; }
+.reverb-output .table-search,
+.reverb-output .table-pager select { font: inherit; color: var(--input-foreground); background: var(--input-background); border: 1px solid var(--input-border); border-radius: 2px; }
+.reverb-output .table-search { font-size: 12.5px; padding: 3px 8px; margin-bottom: 6px; width: 220px; }
+.reverb-output .table-note { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; color: var(--text-faint); margin-top: 4px; }
+.reverb-output .table-pager { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); }
+.reverb-output .table-pager button { font: inherit; color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); border: none; border-radius: 2px; padding: 0 7px; line-height: 20px; cursor: pointer; }
+.reverb-output .table-pager button:disabled { opacity: 0.45; cursor: default; }
+.reverb-output .table-pager select { padding: 1px 4px; margin-left: 6px; }
 
 /* charts */
 .reverb-output .output-chart { width: 100%; max-width: 820px; }
