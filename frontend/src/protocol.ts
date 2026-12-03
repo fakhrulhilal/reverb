@@ -16,6 +16,8 @@ export interface CellAttrs {
   hide_code?: boolean;
   disabled?: boolean;
   name?: string | null;
+  /** The tab this cell starts; the cells after it belong to it too, up to the next cell that names one. */
+  tab?: string | null;
 }
 
 /** One output. Stream text has `stream` and `text`; anything else has MIME `data`. */

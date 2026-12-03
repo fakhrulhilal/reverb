@@ -340,3 +340,13 @@ button.primary:hover:not(:disabled) { filter: brightness(1.08); border-color: va
 #vg-tooltip-element td.key { color: var(--text-muted); }
 .app-theme { position: fixed; top: 10px; right: 12px; font-size: 11px; padding: 0 8px; line-height: 20px; color: var(--text-muted); opacity: 0.7; }
 .app-theme:hover { opacity: 1; }
+
+/* Tabs: a cell with tab="Name" starts a tab; the bar sits above the first cell in a tab. */
+.tab-bar { display: flex; gap: 2px; margin: 18px 0 12px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tab-bar .tab { border: none; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; background: none; padding: 6px 14px; color: var(--text-muted); font-weight: 500; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.tab-bar .tab:hover:not(.active) { color: var(--text); }
+.tab-bar .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+.tab-bar .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tab-marker { width: 7px; height: 7px; border-radius: 50%; }
+.tab-marker.error { background: var(--error); }
+.tab-marker.busy { background: var(--running); }

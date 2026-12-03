@@ -139,6 +139,17 @@ Code cells can carry a couple of extra attributes:
 
 `name` is the label shown in the editor, and `hide_code` folds the code away so only the output shows.
 
+`tab="Name"` (on a code or Markdown cell) splits a long notebook into tabs. The cell starts that tab, and the cells after
+it belong to it up to the next cell that names a tab. Cells above the first tab, and the setup and types cells, show on
+every tab. The editor, `reverb run` and exported pages show one tab at a time and keep the open one in the address
+(`#tab=Name`). Every cell still runs, whichever tab is open, and `dotnet run` ignores tabs.
+
+```csharp
+// %% [markdown] id=report-intro tab=Report
+// %% id=report name="Monthly report"
+// %% [markdown] id=settings-intro tab="Settings"
+```
+
 The top of the file holds `#:package` lines (see [Packages](#packages)) and the `// reverb-notebook v1` header. Reverb adds anything missing, including cell ids, the first time it opens a file.
 
 ### Output

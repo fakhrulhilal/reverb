@@ -144,8 +144,8 @@ public class ServerTests(ITestOutputHelper output)
         await client.WaitFor(() => client.Status("c3") == "error", what: "c3 to lose its input");
         Assert.DoesNotContain("id=c2", server.FileText());
 
-        await client.SendAsync(new ClientMessage { Type = BrowserMessages.CellSetAttrs, CellId = "c1", Attrs = new CellAttrs { HideCode = true, Name = "start" } });
-        await client.WaitFor(() => server.FileText().Contains("// %% id=c1 hide_code name=start"), what: "the attributes in the file");
+        await client.SendAsync(new ClientMessage { Type = BrowserMessages.CellSetAttrs, CellId = "c1", Attrs = new CellAttrs { HideCode = true, Name = "start", Tab = "Main tab" } });
+        await client.WaitFor(() => server.FileText().Contains("// %% id=c1 hide_code name=start tab=\"Main tab\""), what: "the attributes in the file");
     }
 
     [Fact]

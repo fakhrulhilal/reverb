@@ -329,6 +329,7 @@ public sealed class NotebookHost : IAsyncDisposable
                 if (m.Attrs!.HideCode is { } hide) target = target.WithFlag("hide_code", hide);
                 if (m.Attrs.Disabled is { } disabled) target = target.WithFlag("disabled", disabled);
                 if (m.Attrs.Name is { } name) target = name.Length == 0 ? target.WithoutAttribute("name") : target.WithAttribute("name", name);
+                if (m.Attrs.Tab is { } tab) target = tab.Length == 0 ? target.WithoutAttribute("tab") : target.WithAttribute("tab", tab);
                 doc = doc.ReplaceCell(ai, target);
                 Structural();
                 break;
@@ -1034,7 +1035,7 @@ public sealed class NotebookHost : IAsyncDisposable
             Kind = cell.Kind.ToString().ToLowerInvariant(),
             // An app's viewers see outputs, not code.
             Source = options.AppMode && cell.Kind != CellKind.Markdown ? "" : cell.Source,
-            Attrs = new CellAttrs { HideCode = cell.HideCode, Disabled = cell.Disabled, Name = cell.Name },
+            Attrs = new CellAttrs { HideCode = cell.HideCode, Disabled = cell.Disabled, Name = cell.Name, Tab = cell.Tab },
             Status = r?.Status ?? "idle",
             ElapsedMs = r?.ElapsedMs,
             Message = r?.Message,

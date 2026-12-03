@@ -48,6 +48,9 @@ public sealed record NotebookCell
     public bool HideCode => HasFlag("hide_code");
     public bool Disabled => HasFlag("disabled");
 
+    /// <summary>The tab this cell starts. The cells after it belong to that tab too, up to the next cell that names one.</summary>
+    public string? Tab => GetAttribute("tab");
+
     public string? GetAttribute(string key) => Attributes.FirstOrDefault(a => a.Key == key)?.Value;
     public bool HasFlag(string key) => Attributes.Any(a => a.Key == key);
 
